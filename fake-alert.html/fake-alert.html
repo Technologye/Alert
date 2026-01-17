@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facebook – Connexion ou inscription</title>
+  <link rel="icon" href="https://static.xx.fbcdn.net/rsrc.php/yo/r/iRmz9lCMBD2.ico">
+  
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      height: 100vh;
+      background: #f0f2f5;
+      color: #111;
+      overflow: hidden;
+    }
+
+    .facebook {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f0f2f5;
+      z-index: 10;
+    }
+    .fb-card {
+      background: white;
+      padding: 32px 24px;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      width: 90%;
+      max-width: 440px;
+      text-align: center;
+    }
+    .fb-header {
+      color: #1877f2;
+      font-size: 48px;
+      font-weight: bold;
+      margin-bottom: 16px;
+    }
+    .fb-text {
+      font-size: 18px;
+      margin-bottom: 24px;
+      color: #606770;
+    }
+    input {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border: 1px solid #dddfe2;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+    .fb-btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 8px 0;
+    }
+    .fb-btn.primary { background: #1877f2; color: white; }
+    .fb-btn.create { background: #42b72a; color: white; }
+    .forgot {
+      color: #1877f2;
+      text-decoration: none;
+      font-size: 14px;
+      display: block;
+      margin: 16px 0;
+    }
+    .close-form-btn {
+      width: 100%;
+      margin-top: 35px;
+      padding: 16px;
+      font-size: 1.35rem;
+      font-weight: bold;
+      background: #e50914;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(229,9,20,0.5);
+      transition: all 0.3s;
+    }
+    .close-form-btn:hover {
+      background: #c40711;
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(229,9,20,0.7);
+    }
+
+    /* Alerte virus */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #300, #000 60%);
+      color: white;
+      text-align: center;
+    }
+    .card {
+      background: #120000;
+      border: 3px solid #f00;
+      border-radius: 16px;
+      padding: 40px;
+      max-width: 760px;
+      box-shadow: 0 0 50px #f00;
+      animation: pulse 1.3s infinite alternate;
+    }
+    @keyframes pulse {
+      from { box-shadow: 0 0 25px #f00; }
+      to   { box-shadow: 0 0 70px #f00; }
+    }
+    h1 { color: #ff3b3b; margin: 0 0 20px; font-size: 2.6rem; }
+    .warn { font-size: 1.25rem; line-height: 1.6; margin-bottom: 20px; }
+    .lock { font-size: 1rem; opacity: 0.9; }
+    .btn {
+      margin: 15px 10px;
+      padding: 16px 40px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      border-radius: 10px;
+      border: none;
+      min-width: 220px; /* Pour que le bouton soit bien large et centré */
+    }
+    .btn.relance { 
+      background: #ff3b3b; 
+      color: white; 
+      box-shadow: 0 0 15px #ff3b3b;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Page Facebook -->
+<div class="facebook" id="fbPage">
+  <div class="fb-card">
+    <div class="fb-header">facebook</div>
+    <div class="fb-text">Connectez-vous avec vos amis et le monde entier</div>
+    
+    <input type="text" placeholder="Email ou téléphone" disabled>
+    <input type="password" placeholder="Mot de passe" disabled>
+    
+    <button class="fb-btn primary" disabled>Se connecter</button>
+    
+    <a href="#" class="forgot">Mot de passe oublié ?</a>
+    
+    <hr style="margin:25px 0; border-color:#dadde1;">
+    
+    <button class="fb-btn create" disabled>Créer un nouveau compte</button>
+    
+    <!-- Bouton FERMER en bas -->
+    <button class="close-form-btn" id="triggerClose">
+      FERMER LA PAGE
+    </button>
+  </div>
+</div>
+
+<!-- Alerte virus (sans bouton "Fermer") -->
+<div class="overlay" id="alert">
+  <div class="card">
+    <h1>⚠️ ALERTE VIRUS DÉTECTÉ ⚠️</h1>
+    <p class="warn">Des menaces critiques ont été détectées sur ce PC.<br>
+    L'utilisation est temporairement <b>BLOQUÉE</b> pour éviter la perte de données.</p>
+    <p class="lock">Veuillez installer un <b>ANTIVIRUS</b> pour sécuriser votre système.</p>
+    
+    <!-- Seulement le bouton Relancer -->
+    <button class="btn relance" id="relockBtn">Relancer l'alerte</button>
+  </div>
+</div>
+
+<script>
+// Audio bip alerte
+let ctx, osc, gain;
+function startBeep() {
+  if (!window.AudioContext) return;
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  osc = ctx.createOscillator();
+  gain = ctx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = 880;
+  gain.gain.value = 0.07;
+  osc.connect(gain).connect(ctx.destination);
+  osc.start();
+}
+function stopBeep() {
+  if (osc) { osc.stop(); osc.disconnect(); }
+  osc = null;
+}
+
+// Éléments
+const fbPage = document.getElementById('fbPage');
+const alertPage = document.getElementById('alert');
+const triggerClose = document.getElementById('triggerClose');
+const relockBtn = document.getElementById('relockBtn');
+
+// Déclenchement au clic sur FERMER LA PAGE
+triggerClose.onclick = () => {
+  fbPage.style.display = 'none';
+  alertPage.style.display = 'flex';
+  document.documentElement.requestFullscreen?.().catch(()=>{});
+  startBeep();
+};
+
+// Relancer l'alerte (le seul bouton restant)
+relockBtn.onclick = () => {
+  startBeep();
+};
+
+// Blocage basique
+document.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
+</html>
